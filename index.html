@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=375, initial-scale=1, viewport-fit=cover" />
+<title>MiAO · Esoteric Studio</title>
+
+<!-- ============ EXTERNAL LIBS (CDN) ============ -->
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Pinyon+Script&family=Caveat:wght@400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+<!-- ============ TAILWIND TOKENS ============ -->
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          /* dark tarot theme */
+          ink:    '#121216',   // deep charcoal base
+          bronze: '#D4B899',   // matte warm bronze
+          cream:  '#F3DFC9',   // tarot illustration fill
+          paper:  '#F5F3F8',   // off-white body text (dark pages)
+          dim:    '#C8C6CF',   // muted sub label (dark)
+          guide:  '#EAE8F0',   // dashed guide / arrows
+          /* light main-app theme */
+          mist:   '#F8F9FD',   // light base
+          lav:    '#A894D8',   // lavender brand
+          coal:   '#1A1A1A',   // dark body text (light pages)
+          lgray:  '#8B8A95',   // muted (light)
+        },
+        fontFamily: {
+          script:  ['"Pinyon Script"', 'cursive'],
+          engrave: ['Cinzel', 'serif'],
+          serifd:  ['"Cormorant Garamond"', 'serif'],
+          hand:    ['Caveat', 'cursive'],
+          sans:    ['Inter', 'system-ui', 'sans-serif'],
+        },
+      },
+    },
+  };
+</script>
+
+<!-- ============ DESIGN-SYSTEM CSS ============ -->
+<style>
+  *{ -webkit-tap-highlight-color: transparent; box-sizing:border-box; }
+  body{ margin:0; background:#e9eaf1; font-family:Inter, system-ui, sans-serif;
+        display:flex; align-items:center; justify-content:center; min-height:100vh; overflow:hidden; }
+
+  /* ---------- DEVICE FRAME : locked 375 × 812 ---------- */
+  .device{ position:relative; width:375px; height:812px; border-radius:46px; overflow:hidden;
+    isolation:isolate; transition:background .5s ease;
+    box-shadow:0 40px 90px rgba(0,0,0,.4), 0 0 0 10px #111, 0 0 0 11px #2a2730; }
+  .device[data-theme="light"]{ background:#F8F9FD; }
+  .device[data-theme="dark"]{ background:#121216; }
+
+  /* faint bronze celestial watermark on dark tarot pages (6%) */
+  .device[data-theme="dark"]::after{
+    content:""; position:absolute; inset:0; pointer-events:none; z-index:0; opacity:.06;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'><g fill='none' stroke='%23D4B899' stroke-width='.8'><circle cx='40' cy='40' r='10'/><path d='M40 24v32M24 40h32'/><circle cx='110' cy='110' r='7'/><path d='M104 86l3 6 6-3'/><circle cx='115' cy='35' r='2' fill='%23D4B899'/><circle cx='30' cy='115' r='2' fill='%23D4B899'/></g></svg>");
+    background-size:150px 150px; }
+
+  /* ---------- STATUS BAR ---------- */
+  .statusbar{ position:absolute; top:0; left:0; right:0; height:46px; z-index:60;
+    display:flex; align-items:center; justify-content:space-between; padding:0 28px;
+    font-size:14px; font-weight:600; transition:color .4s; }
+  .device[data-theme="light"] .statusbar{ color:#1A1A1A; }
+  .device[data-theme="dark"]  .statusbar{ color:#F5F3F8; }
+  .statusbar .clock{ letter-spacing:.5px; }
+
+  /* ---------- SCREEN STACK ---------- */
+  .screen{ position:absolute; inset:0; z-index:10; overflow-y:auto; overflow-x:hidden;
+    display:none; -webkit-overflow-scrolling:touch; }
+  .screen::-webkit-scrollbar{ display:none; }
+  .screen.light{ padding:54px 0 104px; }
+  .screen.dark{  padding:50px 0 24px; }
+  .screen.active{ display:block; animation:pageIn .5s ease both; }
+  @keyframes pageIn{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- NEUMORPHIC SURFACES (light theme) ---------- */
+  .nu-raise{ background:#F8F9FD; border-radius:26px;
+    box-shadow:7px 7px 16px #CFC6E2, -7px -7px 14px #FFFFFF;
+    transition:transform .3s, box-shadow .3s; }
+  .nu-raise.tappable{ cursor:pointer; }
+  .nu-raise.tappable:hover{ transform:scale(1.02); box-shadow:9px 9px 22px #CFC6E2, -9px -9px 18px #FFFFFF; }
+  .nu-recess{ background:#F8F9FD; border-radius:24px;
+    box-shadow:inset 6px 6px 12px #D9DCE8, inset -6px -6px 12px #FFFFFF;
+    transition:box-shadow .3s; }
+  .nu-recess:focus-within{ box-shadow:inset 7px 7px 14px #cfc6e2, inset -6px -6px 12px #FFFFFF; }
+
+  textarea, input{ background:transparent; border:none; outline:none; resize:none; width:100%;
+    font-family:"Cormorant Garamond", serif; color:#1A1A1A; }
+  textarea::placeholder{ color:#9a99a6; font-style:italic; }
+
+  /* ---------- ASK ORB (lavender brand) ---------- */
+  .ask-orb{ border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 50% 36%, #bcaae6, #A894D8 55%, #8d77c4 100%);
+    color:#fff; font-family:Inter, sans-serif; font-weight:600; letter-spacing:2px;
+    box-shadow:6px 6px 14px #CFC6E2, -5px -5px 12px #FFFFFF, inset 0 2px 4px rgba(255,255,255,.4);
+    cursor:pointer; transition:transform .18s cubic-bezier(.34,1.56,.64,1); }
+  .ask-orb:active{ transform:scale(.9); filter:brightness(1.08); }
+  .ask-orb.pulse{ animation:askPulse .5s ease; }
+  @keyframes askPulse{ 0%{transform:scale(1);} 35%{transform:scale(.85); filter:brightness(.9);} 100%{transform:scale(1);} }
+
+  /* ---------- TYPE HELPERS ---------- */
+  .t-script{ font-family:"Pinyon Script", cursive; }
+  .t-engrave{ font-family:Cinzel, serif; letter-spacing:3px; text-transform:uppercase; }
+  .t-serif{ font-family:"Cormorant Garamond", serif; }
+  .t-hand{ font-family:Caveat, cursive; }
+
+  /* ---------- DRAW-ON (stroke-dasharray) ---------- */
+  .draw{ stroke-dasharray:1; stroke-dashoffset:1; }
+  .screen.active .draw{ animation:drawIn 1.8s ease forwards; }
+  .screen.active .draw.d2{ animation-delay:.25s; }
+  .screen.active .draw.d3{ animation-delay:.5s; }
+  @keyframes drawIn{ to{ stroke-dashoffset:0; } }
+
+  /* ---------- MASCOT ---------- */
+  .cat-wrap{ animation:catFloat 6s ease-in-out infinite; }
+  @keyframes catFloat{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-9px);} }
+  .mascot-img{ width:228px; height:auto; display:block; margin:0 auto;
+    filter:drop-shadow(0 18px 22px rgba(120,110,150,.28)); }
+  .mascot-fallback{ width:200px; height:150px; margin:0 auto; border-radius:24px; text-align:center;
+    align-items:center; justify-content:center; padding:18px; color:#A894D8; font-family:Caveat,cursive;
+    font-size:17px; box-shadow:inset 6px 6px 12px #D9DCE8, inset -6px -6px 12px #fff; }
+
+  /* ---------- DIVIDER (celestial) ---------- */
+  .divider{ display:flex; align-items:center; justify-content:center; gap:12px; }
+  .divider .ln{ height:1px; width:60px; }
+
+  /* ---------- MENU OVERLAY (light) ---------- */
+  .scrim{ position:absolute; inset:0; z-index:70; background:rgba(40,36,55,.32);
+    backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .35s; }
+  .scrim.open{ opacity:1; pointer-events:auto; }
+  .menu-panel{ position:absolute; top:0; left:0; bottom:0; width:300px; z-index:80; background:#F8F9FD;
+    box-shadow:24px 0 50px rgba(120,110,150,.3); transform:translateX(-104%);
+    transition:transform .4s cubic-bezier(.4,0,.2,1); padding:60px 20px 28px; overflow-y:auto; }
+  .menu-panel.open{ transform:translateX(0); }
+  .menu-panel::-webkit-scrollbar{ display:none; }
+  .tool-row{ display:flex; align-items:center; gap:15px; padding:12px 12px; border-radius:20px;
+    cursor:pointer; transition:background .25s, transform .25s; }
+  .tool-row:hover{ background:rgba(168,148,216,.1); transform:translateX(4px); }
+  .tool-ic{ width:46px; height:46px; border-radius:15px; flex:0 0 auto; background:#F8F9FD;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:inset 4px 4px 8px #D9DCE8, inset -4px -4px 8px #fff; }
+  .tool-ic svg{ width:23px; height:23px; }
+
+  /* ---------- BOTTOM TAB BAR (light, hidden on dark pages) ---------- */
+  .tabbar{ position:absolute; left:14px; right:14px; bottom:16px; height:70px; z-index:55;
+    background:#F8F9FD; border-radius:34px;
+    box-shadow:7px 7px 18px #CFC6E2, -7px -7px 16px #FFFFFF;
+    display:flex; align-items:center; justify-content:space-around; padding:0 8px; }
+  .device[data-theme="dark"] .tabbar{ display:none; }
+  .tab{ flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+    color:#A6A4B0; cursor:pointer; transition:color .3s, transform .25s; user-select:none; }
+  .tab span{ font-family:Cinzel, serif; font-size:8.5px; letter-spacing:1.2px; text-transform:uppercase; }
+  .tab svg{ width:23px; height:23px; }
+  .tab.on{ color:#A894D8; }
+  .tab:active{ transform:scale(.92); }
+  .tab-ask{ flex:0 0 auto; margin-top:-30px; }
+  .tab-ask .ask-orb{ width:66px; height:66px; font-size:15px; }
+
+  /* ---------- TAROT CARD FRAME (12px, matte bronze) ---------- */
+  .tarot-frame{ background:#0d0d10; border:1.5px solid #D4B899; border-radius:12px;
+    box-shadow:0 18px 44px rgba(0,0,0,.6); }
+
+  /* ---------- 78-CARD FAN ---------- */
+  .fan{ position:relative; height:330px; touch-action:none; user-select:none; }
+  .tcard{ position:absolute; left:50%; top:14px; width:96px; height:150px; margin-left:-48px;
+    transform-origin:50% 360px; will-change:transform; cursor:pointer; }
+  .tcard svg{ width:100%; height:100%; display:block; transition:filter .25s; }
+  .tcard.focal svg{ filter:drop-shadow(0 16px 24px rgba(212,184,153,.5)); }
+  .fan.dragging .tcard svg{ filter:drop-shadow(0 10px 18px rgba(168,148,216,.45)); }
+
+  /* ---------- TOAST ---------- */
+  .toast{ position:absolute; left:50%; bottom:108px; z-index:90; transform:translate(-50%,16px);
+    background:#1f1d27; color:#F5F3F8; padding:11px 20px; border-radius:18px;
+    font-family:"Cormorant Garamond", serif; font-size:15px; box-shadow:0 12px 28px rgba(0,0,0,.4);
+    opacity:0; pointer-events:none; transition:.4s; }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+    .draw{ stroke-dashoffset:0; }
+  }
+</style>
+</head>
+
+<body>
+<div class="device" id="device" data-theme="light">
+
+  <!-- ===================== SHARED SVG SYMBOLS ===================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- tab icons -->
+      <symbol id="i-menu" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></g></symbol>
+      <symbol id="i-msg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-4 3v-3H4z"/></g></symbol>
+      <symbol id="i-astro" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/></g></symbol>
+      <symbol id="i-profile" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-4 12-4 14 0"/></g></symbol>
+
+      <!-- tool icons -->
+      <symbol id="t-tarot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M12 7l1.4 3 3 .4-2.2 2.1.5 3-2.7-1.5-2.7 1.5.5-3L7.6 10.4l3-.4z"/></g></symbol>
+      <symbol id="t-leno" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="6" width="11" height="14" rx="2"/><rect x="10" y="4" width="11" height="14" rx="2"/></g></symbol>
+      <symbol id="t-dice" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></g></symbol>
+      <symbol id="t-rune" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v18M8 3l8 5M8 12l8-5M8 12l8 9"/></g></symbol>
+      <symbol id="t-iching" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h6M14 12h6M4 18h16"/></g></symbol>
+      <symbol id="t-bazi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 3v18M5 8h14M5 16h14M9 3v18M15 3v18"/></g></symbol>
+      <symbol id="t-incense" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 21h6M8 18h8l-1-3H9z"/><path d="M12 12c-2-2 1-3 0-5"/></g></symbol>
+      <symbol id="t-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M17 7h2v13H8"/><path d="M9 9h5"/></g></symbol>
+
+      <!-- tarot attribute glyphs -->
+      <symbol id="g-set" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M12 3l1.5 3.5L17 8l-2.5 2 .8 3.5L12 12l-3.3 1.5.8-3.5L7 8l3.5-1.5z"/><path d="M12 12v8M9 20h6"/></g></symbol>
+      <symbol id="g-zodiac" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M4 8v7a2 2 0 0 0 4 0V8M8 8v7a2 2 0 0 0 4 0V8M12 8v8a3 3 0 0 0 6 0v-2"/><path d="M18 14l3-2-1 3"/></g></symbol>
+      <symbol id="g-element" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M4 9c3-2 5 2 8 0s5-2 8 0M4 14c3-2 5 2 8 0s5-2 8 0"/></g></symbol>
+      <symbol id="g-planet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="13" r="5"/><path d="M12 8V3M9.5 5h5"/></g></symbol>
+
+      <!-- shared card-back motif (sun / moon / stars) -->
+      <symbol id="cardback" viewBox="0 0 96 150">
+        <rect x="2" y="2" width="92" height="146" rx="10" fill="#121216" stroke="#D4B899" stroke-width="1.4"/>
+        <rect x="7" y="7" width="82" height="136" rx="7" fill="none" stroke="#D4B899" stroke-width=".5" opacity=".55"/>
+        <g stroke="#D4B899" stroke-width=".7" stroke-linecap="round">
+          <line x1="48" y1="40" x2="48" y2="30"/><line x1="48" y1="84" x2="48" y2="94"/>
+          <line x1="26" y1="62" x2="16" y2="62"/><line x1="70" y1="62" x2="80" y2="62"/>
+          <line x1="33" y1="47" x2="26" y2="40"/><line x1="63" y1="47" x2="70" y2="40"/>
+          <line x1="33" y1="77" x2="26" y2="84"/><line x1="63" y1="77" x2="70" y2="84"/>
+        </g>
+        <circle cx="48" cy="62" r="14" fill="#F3DFC9" opacity=".14" stroke="#D4B899" stroke-width="1"/>
+        <path d="M52 56a9 9 0 1 0 4 12 7 7 0 1 1-4-12z" fill="#D4B899" opacity=".8"/>
+        <g fill="#D4B899"><circle cx="30" cy="112" r="1"/><circle cx="48" cy="120" r="1.4"/><circle cx="66" cy="112" r="1"/><circle cx="40" cy="108" r=".8"/><circle cx="58" cy="108" r=".8"/></g>
+        <path d="M30 112l10 -4 8 12 10-12 8 4" fill="none" stroke="#D4B899" stroke-width=".5" opacity=".5"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- ===================== STATUS BAR ===================== -->
+  <div class="statusbar">
+    <span class="clock">9:41</span>
+    <span style="display:flex; align-items:center; gap:7px; font-size:13px;">
+      <i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-three-quarters"></i>
+    </span>
+  </div>
+
+  <!-- ===================== SCREEN · ASK (home, light) ===================== -->
+  <section class="screen light active" id="s-ask">
+    <header class="text-center px-6 pt-1">
+      <p class="t-hand text-lgray text-[19px] -mb-2" id="askDate">Friday, Jun 18</p>
+      <h1 class="t-script text-[60px] leading-none" style="color:#A894D8">MiAO</h1>
+      <p class="t-engrave text-[10px] text-lgray -mt-1">Esoteric Studio</p>
+    </header>
+
+    <!-- mascot + recessed ASK input : the signature object -->
+    <div class="relative mt-2 px-7">
+      <div class="cat-wrap" style="margin-bottom:-30px; position:relative; z-index:2;">
+        <img class="mascot-img" src="mascot.png" alt="MiAO's familiar — a lapis-collared Abyssinian"
+             onerror="this.style.display='none'; document.getElementById('catFallback').style.display='flex';" />
+        <div id="catFallback" class="mascot-fallback" style="display:none;">
+          drop the cat photo here as<br><b>mascot.png</b>
+        </div>
+      </div>
+
+      <div class="nu-recess px-5 pt-8 pb-4" style="position:relative; z-index:1;">
+        <textarea id="askField" rows="3" placeholder="Whisper your question to the cards…"></textarea>
+        <div class="flex items-center justify-between mt-1">
+          <span class="t-hand text-lgray text-[16px]">be specific — the cards listen closely</span>
+          <button id="askGo" class="ask-orb" style="width:48px;height:48px;font-size:11px;letter-spacing:1.5px;">ASK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- celestial divider -->
+    <div class="divider my-7">
+      <span class="ln" style="background:linear-gradient(90deg,transparent,#A894D8)"></span>
+      <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2l5 10H3z" fill="none" stroke="#A894D8" stroke-width="1.2"/></svg>
+      <span class="ln" style="background:linear-gradient(90deg,#A894D8,transparent)"></span>
+    </div>
+
+    <!-- quick draws -->
+    <div class="px-7">
+      <p class="t-engrave text-[10px] text-lgray mb-3">Quick draws</p>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="nu-raise tappable p-4" onclick="openFan()">
+          <svg class="w-6 h-6 mb-3" style="color:#A894D8"><use href="#t-tarot"/></svg>
+          <p class="t-serif text-coal text-[18px] leading-tight">Daily Tarot</p>
+          <p class="text-lgray text-[11px]">Draw one card</p>
+        </div>
+        <div class="nu-raise tappable p-4" onclick="toast('The Book of Answers stirs…')">
+          <svg class="w-6 h-6 mb-3" style="color:#D4B899"><use href="#t-book"/></svg>
+          <p class="t-serif text-coal text-[18px] leading-tight">Book of Answers</p>
+          <p class="text-lgray text-[11px]">Ask, then open</p>
+        </div>
+        <div class="nu-raise tappable p-4" onclick="toast('Cast the three runes…')">
+          <svg class="w-6 h-6 mb-3" style="color:#A894D8"><use href="#t-rune"/></svg>
+          <p class="t-serif text-coal text-[18px] leading-tight">Rune Cast</p>
+          <p class="text-lgray text-[11px]">Elder Futhark</p>
+        </div>
+        <div class="nu-raise tappable p-4" onclick="toast('The hexagram forms…')">
+          <svg class="w-6 h-6 mb-3" style="color:#D4B899"><use href="#t-iching"/></svg>
+          <p class="t-serif text-coal text-[18px] leading-tight">I Ching</p>
+          <p class="text-lgray text-[11px]">Coin toss</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCREEN · MESSAGES (light) ===================== -->
+  <section class="screen light" id="s-msg">
+    <div class="px-7">
+      <h2 class="t-engrave text-coal text-[18px] mb-1">Messages</h2>
+      <p class="t-hand text-lgray text-[16px] mb-5">whispers from fellow seekers</p>
+      <div class="space-y-4" id="msgList"></div>
+    </div>
+  </section>
+
+  <!-- ===================== SCREEN · ASTROLOGY (light) ===================== -->
+  <section class="screen light" id="s-astro">
+    <div class="px-7">
+      <h2 class="t-engrave text-coal text-[18px] text-center mb-1">Natal Chart</h2>
+      <p class="t-hand text-lgray text-[16px] text-center mb-5">your sky at the first breath</p>
+
+      <div class="nu-raise p-4 flex justify-center mb-6">
+        <svg width="252" height="252" viewBox="0 0 260 260">
+          <g fill="none" stroke="#A894D8" stroke-width="1.3" stroke-linecap="round" pathLength="1">
+            <circle class="draw" cx="130" cy="130" r="116"/>
+            <circle class="draw d2" cx="130" cy="130" r="90"/>
+            <circle class="draw d2" cx="130" cy="130" r="40"/>
+          </g>
+          <g id="spokes" stroke="#A894D8" stroke-width=".9" opacity=".55"></g>
+          <g id="planets"></g>
+        </svg>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4">
+        <div class="nu-raise tappable p-4 text-center" onclick="toast('Today’s transits loading…')">
+          <i class="fa-solid fa-sun text-[18px] mb-2" style="color:#D4B899"></i>
+          <p class="t-serif text-coal text-[15px] leading-tight">Daily</p></div>
+        <div class="nu-raise tappable p-4 text-center" onclick="toast('Choose two charts to compare…')">
+          <i class="fa-solid fa-heart text-[18px] mb-2" style="color:#A894D8"></i>
+          <p class="t-serif text-coal text-[15px] leading-tight">Synastry</p></div>
+        <div class="nu-raise tappable p-4 text-center" onclick="toast('Progressing your chart…')">
+          <i class="fa-solid fa-arrows-rotate text-[18px] mb-2" style="color:#D4B899"></i>
+          <p class="t-serif text-coal text-[15px] leading-tight">Transits</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCREEN · PROFILE (light) ===================== -->
+  <section class="screen light" id="s-profile">
+    <div class="px-7">
+      <div class="flex items-center gap-4 mb-7">
+        <div class="tool-ic" style="width:64px;height:64px;border-radius:22px;">
+          <svg class="w-8 h-8" style="color:#A894D8"><use href="#i-profile"/></svg></div>
+        <div>
+          <p class="t-script text-[36px] leading-none" style="color:#A894D8">Selene</p>
+          <p class="t-hand text-lgray text-[16px]">member since the waxing moon</p>
+        </div>
+      </div>
+
+      <p class="t-engrave text-[10px] text-lgray mb-3">The Big Three</p>
+      <div class="grid grid-cols-3 gap-4 mb-7">
+        <div class="nu-raise p-4 text-center"><i class="fa-solid fa-sun mb-1" style="color:#D4B899"></i><p class="t-serif text-coal text-[16px] leading-tight">Sun</p><p class="text-lgray text-[11px]">Scorpio</p></div>
+        <div class="nu-raise p-4 text-center"><i class="fa-solid fa-arrow-up mb-1" style="color:#A894D8"></i><p class="t-serif text-coal text-[16px] leading-tight">Rising</p><p class="text-lgray text-[11px]">Aquarius</p></div>
+        <div class="nu-raise p-4 text-center"><i class="fa-solid fa-moon mb-1" style="color:#D4B899"></i><p class="t-serif text-coal text-[16px] leading-tight">Moon</p><p class="text-lgray text-[11px]">Pisces</p></div>
+      </div>
+
+      <p class="t-engrave text-[10px] text-lgray mb-3">Four Pillars · Bazi</p>
+      <div class="nu-raise p-4 mb-7 grid grid-cols-4 gap-2 text-center">
+        <div><p class="text-lgray text-[10px]">Year</p><p class="t-serif text-[20px]" style="color:#A894D8">Wood Rat</p></div>
+        <div><p class="text-lgray text-[10px]">Month</p><p class="t-serif text-[20px]" style="color:#A894D8">Fire Tiger</p></div>
+        <div><p class="text-lgray text-[10px]">Day</p><p class="t-serif text-[20px]" style="color:#A894D8">Metal Horse</p></div>
+        <div><p class="text-lgray text-[10px]">Hour</p><p class="t-serif text-[20px]" style="color:#A894D8">Water Monkey</p></div>
+      </div>
+
+      <p class="t-engrave text-[10px] text-lgray mb-3">Your Grimoire</p>
+      <div class="space-y-3">
+        <div class="nu-raise tappable p-4 flex items-center justify-between" onclick="toast('Opening your reading history…')"><span class="t-serif text-coal text-[17px]">Reading history</span><i class="fa-solid fa-chevron-right text-lgray text-[12px]"></i></div>
+        <div class="nu-raise tappable p-4 flex items-center justify-between" onclick="toast('Your saved spreads…')"><span class="t-serif text-coal text-[17px]">Saved spreads</span><i class="fa-solid fa-chevron-right text-lgray text-[12px]"></i></div>
+        <div class="nu-raise tappable p-4 flex items-center justify-between" onclick="toast('Fortune reports…')"><span class="t-serif text-coal text-[17px]">Fortune reports</span><i class="fa-solid fa-chevron-right text-lgray text-[12px]"></i></div>
+        <div class="nu-raise tappable p-4 flex items-center justify-between" onclick="toast('Edit your details…')"><span class="t-serif text-coal text-[17px]">Edit profile</span><i class="fa-solid fa-chevron-right text-lgray text-[12px]"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCREEN · 78-CARD FAN (dark) ===================== -->
+  <section class="screen dark" id="s-fan">
+    <button onclick="showTab('ask')" class="absolute left-6 top-[52px] z-20 text-paper text-[18px]"><i class="fa-solid fa-chevron-left"></i></button>
+
+    <p class="t-hand text-paper text-[18px] text-center tracking-wide" id="fanDate">FRIDAY, JUN 18</p>
+    <h1 class="t-script text-[52px] leading-none text-center" style="color:#D4B899; position:relative;">
+      <svg width="200" height="80" viewBox="0 0 200 80" style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:-1; opacity:.5">
+        <g stroke="#D4B899" stroke-width=".5" fill="none">
+          <circle cx="100" cy="40" r="30"/>
+          <g stroke-linecap="round"><line x1="100" y1="2" x2="100" y2="10"/><line x1="100" y1="70" x2="100" y2="78"/><line x1="62" y1="40" x2="70" y2="40"/><line x1="130" y1="40" x2="138" y2="40"/><line x1="73" y1="13" x2="79" y2="19"/><line x1="121" y1="13" x2="127" y2="19"/><line x1="73" y1="67" x2="79" y2="61"/><line x1="121" y1="67" x2="127" y2="61"/></g>
+        </g>
+      </svg>
+      Selene
+    </h1>
+
+    <p class="text-paper text-center text-[14px] font-light mt-5" style="font-family:Inter">Tap to pick your tarot card</p>
+    <div class="divider mt-3 mb-1">
+      <span class="ln" style="background:linear-gradient(90deg,transparent,#D4B899); width:70px"></span>
+      <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2l5 10H3z" fill="none" stroke="#D4B899" stroke-width="1.1"/></svg>
+      <span class="ln" style="background:linear-gradient(90deg,#D4B899,transparent); width:70px"></span>
+    </div>
+
+    <!-- the draggable 78-card fan -->
+    <div class="fan mt-2" id="fan"></div>
+
+    <!-- drag guide -->
+    <div class="text-center -mt-2">
+      <svg width="220" height="34" viewBox="0 0 220 34" class="mx-auto">
+        <path d="M14 26 C70 4, 150 4, 206 26" fill="none" stroke="#EAE8F0" stroke-width="1.2" stroke-dasharray="4 5" opacity=".7"/>
+        <circle cx="14" cy="26" r="3" fill="#EAE8F0"/>
+        <path d="M206 26l-7-3M206 26l-3 6" fill="none" stroke="#EAE8F0" stroke-width="1.2" opacity=".7"/>
+      </svg>
+      <p class="text-guide text-[13px] font-light mt-1" style="font-family:Inter; color:#EAE8F0">Drag to Pick</p>
+    </div>
+  </section>
+
+  <!-- ===================== SCREEN · TAROT DETAIL (dark) ===================== -->
+  <section class="screen dark" id="s-tarot">
+    <div class="flex items-center justify-between px-6 mt-1 mb-3">
+      <button onclick="showTab('fan')" class="text-paper text-[20px] leading-none">&times;</button>
+      <span class="t-script text-[30px] leading-none" style="color:#D4B899">Wheel of Fortune</span>
+      <button onclick="toast('Saved to your grimoire')" class="text-paper"><i class="fa-regular fa-bookmark"></i></button>
+    </div>
+
+    <div class="px-7">
+      <div class="tarot-frame p-3">
+        <svg width="100%" viewBox="0 0 300 430" aria-label="The Wheel of Fortune">
+          <rect x="14" y="14" width="272" height="402" rx="9" fill="none" stroke="#D4B899" stroke-width="1.2"/>
+          <g><circle cx="30" cy="30" r="6" fill="none" stroke="#D4B899" stroke-width="1.3"/><circle cx="270" cy="30" r="6" fill="none" stroke="#D4B899" stroke-width="1.3"/><circle cx="30" cy="400" r="6" fill="none" stroke="#D4B899" stroke-width="1.3"/><circle cx="270" cy="400" r="6" fill="none" stroke="#D4B899" stroke-width="1.3"/></g>
+
+          <g transform="translate(150 205)">
+            <g stroke="#D4B899" stroke-width="1.2" stroke-linecap="round" pathLength="1" id="rays"></g>
+            <circle class="draw d2" cx="0" cy="0" r="50" fill="#F3DFC9" stroke="#D4B899" stroke-width="1.3"/>
+            <g fill="none" stroke="#b89a6a" stroke-width="1.5" stroke-linecap="round">
+              <path d="M-19 -6c5-5 12-5 16 0"/><path d="M3 -6c5-5 12-5 16 0"/><path d="M-6 6c4 5 14 5 18 0"/>
+            </g>
+            <g fill="#b89a6a"><circle cx="-11" cy="-3" r="1.6"/><circle cx="11" cy="-3" r="1.6"/></g>
+          </g>
+
+          <path d="M150 58a11 11 0 1 0 5 21 8 8 0 1 1-5-21z" fill="#D4B899"/>
+          <g id="phases" fill="#D4B899"></g>
+          <path d="M150 360a13 13 0 1 0 6 25 10 10 0 1 1-6-25z" fill="#D4B899"/>
+
+          <g stroke="#D4B899" stroke-width=".8" fill="#D4B899">
+            <g transform="translate(46 92)"><circle r="1.3"/><circle cx="12" cy="6" r="1.3"/><circle cx="24" cy="2" r="1.3"/><path d="M0 0l12 6 12-4" fill="none"/></g>
+            <g transform="translate(230 92)"><circle r="1.3"/><circle cx="14" cy="8" r="1.3"/><circle cx="22" cy="-2" r="1.3"/><path d="M0 0l14 8 8-10" fill="none"/></g>
+            <g transform="translate(50 318)"><circle r="1.3"/><circle cx="10" cy="10" r="1.3"/><circle cx="22" cy="6" r="1.3"/><path d="M0 0l10 10 12-4" fill="none"/></g>
+            <g transform="translate(228 318)"><circle r="1.3"/><circle cx="14" cy="6" r="1.3"/><circle cx="20" cy="-6" r="1.3"/><path d="M0 0l14 6 6-12" fill="none"/></g>
+          </g>
+        </svg>
+      </div>
+
+      <p class="t-serif text-paper text-[22px] leading-snug text-center mt-6 px-3" style="font-style:italic">“Go forward and do whatever your heart tells you.”</p>
+
+      <div class="grid grid-cols-4 gap-2 mt-7 text-center">
+        <div><svg class="w-6 h-6 mx-auto mb-1" style="color:#C8C6CF"><use href="#g-set"/></svg><p class="text-dim text-[10px]">Tarot set</p><p class="t-serif text-paper text-[14px] leading-tight">Major Arcana</p></div>
+        <div><svg class="w-6 h-6 mx-auto mb-1" style="color:#C8C6CF"><use href="#g-zodiac"/></svg><p class="text-dim text-[10px]">Horoscope</p><p class="t-serif text-paper text-[14px] leading-tight">Scorpio</p></div>
+        <div><svg class="w-6 h-6 mx-auto mb-1" style="color:#C8C6CF"><use href="#g-element"/></svg><p class="text-dim text-[10px]">Element</p><p class="t-serif text-paper text-[14px] leading-tight">Water</p></div>
+        <div><svg class="w-6 h-6 mx-auto mb-1" style="color:#C8C6CF"><use href="#g-planet"/></svg><p class="text-dim text-[10px]">Planet</p><p class="t-serif text-paper text-[14px] leading-tight">Uranus</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MENU OVERLAY (light) ===================== -->
+  <div class="scrim" id="scrim" onclick="closeMenu()"></div>
+  <aside class="menu-panel" id="menuPanel">
+    <h2 class="t-script text-[40px] leading-none mb-1" style="color:#A894D8">Tools</h2>
+    <p class="t-hand text-lgray text-[16px] mb-6">choose your path</p>
+    <p class="t-engrave text-[10px] mb-2" style="color:#A894D8">Western</p>
+    <div id="westTools" class="mb-6"></div>
+    <p class="t-engrave text-[10px] mb-2" style="color:#D4B899">Eastern</p>
+    <div id="eastTools"></div>
+  </aside>
+
+  <!-- ===================== TOAST ===================== -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ===================== BOTTOM TAB BAR (light) ===================== -->
+  <nav class="tabbar">
+    <div class="tab" data-tab="menu" onclick="openMenu()"><svg><use href="#i-menu"/></svg><span>Menu</span></div>
+    <div class="tab" data-tab="msg" onclick="showTab('msg')"><svg><use href="#i-msg"/></svg><span>Msgs</span></div>
+    <div class="tab-ask"><div class="ask-orb" onclick="showTab('ask')">ASK</div></div>
+    <div class="tab" data-tab="astro" onclick="showTab('astro')"><svg><use href="#i-astro"/></svg><span>Astro</span></div>
+    <div class="tab" data-tab="profile" onclick="showTab('profile')"><svg><use href="#i-profile"/></svg><span>You</span></div>
+  </nav>
+
+</div>
+
+<!-- ===================== VANILLA JS ===================== -->
+<script>
+  const device = document.getElementById('device');
+  const screens = { ask:'s-ask', msg:'s-msg', astro:'s-astro', profile:'s-profile', fan:'s-fan', tarot:'s-tarot' };
+  const darkScreens = ['fan','tarot'];
+
+  function showTab(name){
+    closeMenu();
+    Object.values(screens).forEach(id => document.getElementById(id).classList.remove('active'));
+    const el = document.getElementById(screens[name]);
+    device.dataset.theme = darkScreens.includes(name) ? 'dark' : 'light';
+    void el.offsetWidth;                                  // reflow → replay draw/page-in
+    el.classList.add('active'); el.scrollTop = 0;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+    document.querySelector(`.tab[data-tab="${name}"]`)?.classList.add('on');
+    if (name === 'fan') renderFan();
+  }
+  function openFan(){ showTab('fan'); }
+  function openDetail(){ showTab('tarot'); }
+
+  /* menu */
+  function openMenu(){ scrim.classList.add('open'); menuPanel.classList.add('open'); }
+  function closeMenu(){ scrim.classList.remove('open'); menuPanel.classList.remove('open'); }
+
+  /* ASK submit */
+  document.getElementById('askGo').addEventListener('click', (e)=>{
+    e.currentTarget.classList.add('pulse');
+    setTimeout(()=>e.currentTarget.classList.remove('pulse'), 500);
+    const q = document.getElementById('askField').value.trim();
+    toast(q ? 'The cards are listening…' : 'Whisper a question first');
+  });
+
+  /* toast */
+  let toastTimer;
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  /* live date headers */
+  (function(){
+    const d = new Date();
+    const wd = d.toLocaleDateString('en-US',{weekday:'long'});
+    const mo = d.toLocaleDateString('en-US',{month:'short'});
+    document.getElementById('askDate').textContent = `${wd}, ${mo} ${d.getDate()}`;
+    document.getElementById('fanDate').textContent = `${wd.toUpperCase()}, ${mo.toUpperCase()} ${d.getDate()}`;
+  })();
+
+  /* menu tools — Western lavender, Eastern bronze */
+  const west = [
+    ['t-tarot','Tarot','78 cards, full deck', openFan],
+    ['t-leno','Lenormand','36-card narrative', ()=>toast('Lenormand — coming soon')],
+    ['t-dice','Astrodice','planet · sign · house', ()=>toast('Astrodice — coming soon')],
+    ['t-rune','Runes','Elder Futhark cast', ()=>toast('Runes — coming soon')],
+  ];
+  const east = [
+    ['t-iching','I Ching','64 hexagrams', ()=>toast('I Ching — coming soon')],
+    ['t-bazi','Bazi','Four Pillars of destiny', ()=>showTab('profile')],
+    ['t-incense','Incense','Light an offering', ()=>toast('Incense — coming soon')],
+    ['t-book','Book of Answers','Ask, then open', ()=>toast('The Book of Answers stirs…')],
+  ];
+  function renderTools(list, mount, color){
+    document.getElementById(mount).innerHTML = list.map((t,i)=>`
+      <div class="tool-row" data-i="${i}" data-mount="${mount}">
+        <div class="tool-ic"><svg style="color:${color}"><use href="#${t[0]}"/></svg></div>
+        <div><p class="t-serif text-coal text-[19px] leading-tight">${t[1]}</p>
+        <p class="text-lgray text-[11px]">${t[2]}</p></div>
+      </div>`).join('');
+  }
+  renderTools(west,'westTools','#A894D8');
+  renderTools(east,'eastTools','#D4B899');
+  document.querySelectorAll('.tool-row').forEach(row=>{
+    row.addEventListener('click', ()=>{
+      const list = row.dataset.mount==='westTools' ? west : east;
+      list[+row.dataset.i][3]();
+    });
+  });
+
+  /* messages — WhatsApp-style */
+  const msgs = [
+    ['Orion_88','Did the Tower mean I should quit, or just brace?', '2m'],
+    ['lunavoid','My I Ching threw hexagram 1 three times in a row.', '14m'],
+    ['the_hermit','Sharing my new Celtic Cross spread below.', '1h'],
+    ['sage_and_salt','Anyone read Lenormand reversals? Need a second eye.', '3h'],
+    ['nyx','First synastry report and… wow.', 'Yesterday'],
+  ];
+  document.getElementById('msgList').innerHTML = msgs.map(m=>`
+    <div class="nu-raise tappable p-4 flex items-center gap-4" onclick="toast('Opening chat with ${m[0]}')">
+      <div class="tool-ic" style="width:48px;height:48px;border-radius:50%;"><svg class="w-6 h-6" style="color:#A894D8"><use href="#i-profile"/></svg></div>
+      <div class="flex-1 min-w-0">
+        <div class="flex justify-between items-baseline"><p class="t-serif text-coal text-[18px]">${m[0]}</p><span class="text-lgray text-[11px]">${m[2]}</span></div>
+        <p class="text-lgray text-[13px] truncate">${m[1]}</p>
+      </div>
+    </div>`).join('');
+
+  /* natal chart spokes + planet dots */
+  (function(){
+    const cx=130, cy=130, sp=[];
+    for(let i=0;i<12;i++){ const a=(i/12)*2*Math.PI - Math.PI/2;
+      sp.push(`<line class="draw d3" pathLength="1" x1="${cx+40*Math.cos(a)}" y1="${cy+40*Math.sin(a)}" x2="${cx+116*Math.cos(a)}" y2="${cy+116*Math.sin(a)}"/>`); }
+    document.getElementById('spokes').innerHTML = sp.join('');
+    const pl=[], rs=[66,80,72,88,76];
+    for(let i=0;i<5;i++){ const ang=(i*72+18)*Math.PI/180, r=rs[i];
+      pl.push(`<circle cx="${cx+r*Math.cos(ang)}" cy="${cy+r*Math.sin(ang)}" r="3.4" fill="#D4B899" stroke="#A894D8" stroke-width="1"/>`); }
+    document.getElementById('planets').innerHTML = pl.join('');
+  })();
+
+  /* tarot detail: sun rays + moon phases */
+  (function(){
+    const rays=[]; for(let i=0;i<28;i++){ const a=(i/28)*2*Math.PI, r2=(i%2?90:76);
+      rays.push(`<line class="draw" pathLength="1" x1="${54*Math.cos(a)}" y1="${54*Math.sin(a)}" x2="${r2*Math.cos(a)}" y2="${r2*Math.sin(a)}"/>`); }
+    document.getElementById('rays').innerHTML = rays.join('');
+    const ph=[], pcx=150, pcy=205, pr=126;
+    for(let i=0;i<8;i++){ const a=(i/8)*2*Math.PI - Math.PI/2, x=pcx+pr*Math.cos(a), y=pcy+pr*Math.sin(a);
+      ph.push(i%2 ? `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#D4B899" stroke-width="1.2"/>` : `<circle cx="${x}" cy="${y}" r="6"/>`); }
+    document.getElementById('phases').innerHTML = ph.join('');
+  })();
+
+  /* ---------- 78-CARD DRAGGABLE FAN ---------- */
+  const fanEl = document.getElementById('fan');
+  const cards = [];
+  for(let i=0;i<78;i++){
+    const c = document.createElement('div'); c.className='tcard'; c.dataset.i=i;
+    c.innerHTML = '<svg viewBox="0 0 96 150"><use href="#cardback"/></svg>';
+    fanEl.appendChild(c); cards.push(c);
+  }
+  let offset = 38;                         // start mid-deck; round(offset) is the focal card
+  const SPREAD = 6, WINDOW = 8;
+  const clamp = (v,a,b)=> Math.max(a, Math.min(b, v));
+
+  function renderFan(){
+    cards.forEach((c,i)=>{
+      const rel = i - offset;
+      if (Math.abs(rel) > WINDOW){ c.style.display='none'; return; }
+      c.style.display='block';
+      c.style.zIndex = String(120 - Math.round(Math.abs(rel)*2));
+      if (Math.abs(rel) < 0.5){
+        c.style.transform = 'translateY(-30px) scale(1.07)';
+        c.classList.add('focal');
+      } else {
+        c.style.transform = `rotate(${rel*SPREAD}deg) translateY(${Math.abs(rel)*5}px)`;
+        c.classList.remove('focal');
+      }
+    });
+  }
+
+  let dragging=false, startX=0, startOff=0, moved=0;
+  fanEl.addEventListener('pointerdown', e=>{
+    dragging=true; startX=e.clientX; startOff=offset; moved=0;
+    fanEl.setPointerCapture(e.pointerId); fanEl.classList.add('dragging');
+  });
+  fanEl.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    const dx = e.clientX - startX; moved = Math.max(moved, Math.abs(dx));
+    offset = clamp(startOff - dx*0.06, 0, 77); renderFan();
+  });
+  function endDrag(e){
+    if(!dragging) return; dragging=false; fanEl.classList.remove('dragging');
+    if (moved < 8){
+      const t = e.target.closest('.tcard');
+      if (t){ offset = clamp(+t.dataset.i, 0, 77); renderFan(); setTimeout(openDetail, 180); }
+    } else {
+      offset = Math.round(offset); renderFan();
+    }
+  }
+  fanEl.addEventListener('pointerup', endDrag);
+  fanEl.addEventListener('pointercancel', endDrag);
+
+  renderFan();
+</script>
+</body>
+</html>
